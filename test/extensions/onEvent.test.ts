@@ -170,6 +170,28 @@ describe("Extension: OnEvent", () => {
         });
     });
 
+    it("starts a definition resolved after startup once before delivering the interview event", async () => {
+        await controller.removeExtension(controller.getExtension("OnEvent")!);
+        const device = getZ2MDevice(devices.LIVOLO);
+        const definition = device.definition;
+        deviceOnEventSpy.mockClear();
+        device.definition = undefined;
+        try {
+            await controller.addExtension(new OnEvent(...controller.extensionArgs));
+            await flushPromises();
+            expect(deviceOnEventSpy).not.toHaveBeenCalled();
+        } finally {
+            device.definition = definition;
+        }
+
+        await mockZHEvents.deviceInterview({device: devices.LIVOLO, status: "successful"});
+        await flushPromises();
+        await mockZHEvents.deviceAnnounce({device: devices.LIVOLO});
+        await flushPromises();
+
+        expect(deviceOnEventSpy.mock.calls.map(([event]) => event.type)).toEqual(["start", "deviceInterview", "deviceAnnounce"]);
+    });
+
     it("does not block startup on failure", async () => {
         await controller.removeExtension(controller.getExtension("OnEvent")!);
         deviceOnEventSpy.mockImplementationOnce(async () => {

@@ -76,15 +76,16 @@ export default class OnEvent extends Extension {
             return;
         }
 
-        if (event.type === "start") {
+        const definition = device.definition;
+        if (event.type !== "stop" && definition?.onEvent && !this.#startCalled.has(device.ieeeAddr)) {
             this.#startCalled.add(device.ieeeAddr);
-        } else if (event.type !== "stop" && !this.#startCalled.has(device.ieeeAddr) && device.definition?.onEvent) {
-            this.#startCalled.add(device.ieeeAddr);
-            await device.definition.onEvent({type: "start", data: this.#getOnEventBaseData(device)});
+            if (event.type !== "start") {
+                await definition.onEvent({type: "start", data: this.#getOnEventBaseData(device)});
+            }
         }
 
         await onEvent(event);
-        await device.definition?.onEvent?.(event);
+        await definition?.onEvent?.(event);
 
         if (event.type === "stop") {
             this.#startCalled.delete(device.ieeeAddr);
